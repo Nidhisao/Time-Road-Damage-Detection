@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Road Damage Detection</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px #0001;
+        }
+
+        h1 {
+            color: #172554;
+        }
+
+        p {
+            color: #64748b;
+        }
+
+        video, img {
+            width: 100%;
+            max-height: 350px;
+            object-fit: contain;
+            margin-top: 15px;
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+
+        button, input {
+            margin: 10px 5px;
+            padding: 12px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        #result {
+            margin-top: 20px;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        .detection {
+            padding: 10px;
+            margin: 8px 0;
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Road Damage Detection</h1>
+    <p>AI-based Pothole and Crack Detection</p>
+
+    <h3>Upload Road Image</h3>
+
+    <input type="file" id="imageInput" accept="image/jpeg,image/png">
+
+    <button onclick="detectDamage()">Detect Damage</button>
+
+    <img id="preview" style="display:none;">
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+const imageInput = document.getElementById("imageInput");
+
+imageInput.addEventListener("change", function() {
+
+    const file = this.files[0];
+
+    if (file) {
+        const preview = document.getElementById("preview");
+
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    }
+
+});
+
+async function detectDamage() {
+
+    const file = imageInput.files[0];
+
+    if (!file) {
+        alert("Please select a road image first.");
+        return;
+    }
+
+    const result = document.getElementById("result");
+
+    result.innerHTML = "<p>Detecting road damage...</p>";
+
+    const formData = new FormData();
+
+    formData.append("file", file);
+
+    try {
+
+        const response = await fetch("/predict", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Detection failed");
+        }
+
+        result.innerHTML = `
+            <h3>Detection Results</h3>
+
+            <p>Total detections: ${data.total_detections}</p>
+
+            <h3>Segmentation Output</h3>
+
+            <img
+                src="${data.annotated_image}"
+                alt="Road damage segmentation result"
+                style="width:100%; border-radius:10px;"
+            >
+
+            ${data.detections.map((item, index) => `
+                <div class="detection">
+                    <strong>${index + 1}. ${item.damage_type}</strong>
+                    <p>Severity: ${item.severity}</p>
+                    <p>Mask area: ${item.mask_area}</p>
+                </div>
+            `).join("")}
+        `;
+
+    } catch (error) {
+
+        result.innerHTML = "<p>Error: " + error.message + "</p>";
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
